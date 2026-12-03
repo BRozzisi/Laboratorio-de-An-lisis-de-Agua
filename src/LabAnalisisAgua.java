@@ -103,12 +103,12 @@ public class LabAnalisisAgua {
             j = (j + 1) % estaciones.length;
         }
 
+        /* SECCION DE PRUEBA */
         Muestra[][] lotesPrueba = estaciones[0].getLotes();
         System.out.println(Arrays.toString(lotesPrueba));
+        /* SECCION DE PRUEBA */
 
         /**
-         * PARAMETRIZAR CORRECTAMENTE LA CLASE LISTA
-         * HACER QUE LA CLASE LISTA TENGA EXCLUSION MUTUA
          * CAMBIAR TODAS LAS MATRICES EN ESTACION POR LISTAS DE LISTAS
          * POR CADA NUEVO LOTE, SE DEBE AGREGAR A LA MATRIZ DE CONDICIONES, UNA LISTA DE CONDICIONES QUE REPRESENTA EL
          * ESTA DE DISPONIBILIDAD DEL LOTE.
