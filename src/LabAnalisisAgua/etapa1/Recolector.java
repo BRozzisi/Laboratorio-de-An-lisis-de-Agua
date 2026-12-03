@@ -22,7 +22,7 @@ public class Recolector implements Runnable {
             for (int i = 1; i <= M; i++) {
                 Thread.sleep(RandomNumber.random(1000, 2500)); // Tiempo que tarda en recolectar
                 Muestra nuevaMuestra = new Muestra(id + "-" + i, RandomNumber.random(25, 50));
-                almacenRefrigerado.add(nuevaMuestra);
+                almacenRefrigerado.put(nuevaMuestra);
                 System.out.println(id + " añadió la muestra " + nuevaMuestra.getId() + " al almacén refrigerado");
             }
             finRecoleccion.countDown();

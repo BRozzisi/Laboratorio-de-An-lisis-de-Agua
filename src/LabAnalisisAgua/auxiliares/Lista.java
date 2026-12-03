@@ -1,0 +1,248 @@
+package LabAnalisisAgua.auxiliares;
+
+public class Lista<E> {
+    private Nodo<E> cabecera;
+
+    public Lista() {
+        this.cabecera = null;
+    }
+
+    // Simulacro parcial
+
+    public void eliminarApariciones(Object x) {
+    if (!esVacia()) {
+
+        // Eliminar desde la cabecera mientras coincida
+        while (this.cabecera != null && this.cabecera.getElem().equals(x)) {
+            this.cabecera = this.cabecera.getEnlace();
+        }
+
+        Nodo aux = this.cabecera;
+
+        while (aux != null && aux.getEnlace() != null) {
+            if (aux.getEnlace().getElem().equals(x)) {
+                aux.setEnlace(aux.getEnlace().getEnlace());
+            } else {
+                aux = aux.getEnlace();
+            }
+        }
+    }
+}
+    /*public void eliminarApariciones(Object x) {
+        Nodo aux = this.cabecera;
+        if (!esVacia()) {
+            while (aux != null) {
+                if (this.cabecera.getElem().equals(x)) {
+                    this.cabecera = cabecera.getEnlace();
+                } else {
+                    if (aux.getEnlace().getElem().equals(x) ) {
+                        aux.setEnlace(aux.getEnlace().getEnlace());
+                    }
+                }
+                aux = aux.getEnlace();
+            }
+        }
+    }*/
+
+    // De vuelve una lista solo con los elem de la posicion multiplo de pos
+    public Lista obtenerMultiplos(int multiplo) {
+        Lista listaNueva = new Lista();
+        Nodo original = this.cabecera; // Puntero para la Lista original
+        Nodo aux = null; // Puntero para la nueva lista
+        int pos = 1;
+
+        while (original != null) {
+            if (pos % multiplo == 0) {
+                Nodo nodo = new Nodo(original.getElem());
+                if (listaNueva.cabecera != null) {
+                    aux.setEnlace(nodo);
+
+                } else {
+                    listaNueva.cabecera = nodo; // primer elemento
+
+                }
+                aux = nodo; // para pasar al sgte. nodo en el if
+            }
+            pos++;
+            original = original.getEnlace();
+        }
+
+        return listaNueva;
+    }
+
+    public boolean esVacia() {
+        return cabecera == null;
+    }
+
+    public int longitud() {
+        int lon = 0;
+        if (!this.esVacia()) {
+            Nodo aux = this.cabecera;
+            while (aux != null) {
+                lon++;
+                aux = aux.getEnlace();
+            }
+        }
+        return lon;
+    }
+
+    public boolean insertar(Object nuevoElem, int pos) {
+        // insertar el elem nuevo en la posicion pos
+        // detecta y reporta error posicion invalida
+        boolean exito = true;
+
+        if (pos < 1 || pos > this.longitud() + 1) {
+            exito = false;
+        } else {
+            if (pos == 1) { // crea un nuevo nodo y se enalaza en la cabecera
+                this.cabecera = new Nodo(nuevoElem, this.cabecera);
+            } else { // avanza hasta el elem en posicion pos-1
+                Nodo aux = this.cabecera;
+                int i = 1;
+                while (i < pos - 1) {
+                    aux = aux.getEnlace();
+                    i++;
+                }
+                // crea el nodo y lo enlaza
+                Nodo nuevo = new Nodo(nuevoElem, aux.getEnlace());
+                aux.setEnlace(nuevo);
+            }
+        }
+        // nunca hay un error de lista llena, entonces devuelve true
+        return exito;
+    }
+
+    public boolean eliminar(int pos) {
+        boolean exito = false;
+        if (pos < 1 || pos > this.longitud()) {
+            exito = false;
+        } else {
+            Nodo aux = this.cabecera;
+            if (pos == 1) {
+                this.cabecera = this.cabecera.getEnlace();
+            } else {
+                int i = 1;
+                while (i < pos - 1) {
+                    aux = aux.getEnlace();
+                    i++;
+                } // aux hace referencia al nodo en posicion pos-1
+                aux.setEnlace(aux.getEnlace().getEnlace());
+                // se conecta el nodo referenciado en 2 posiciones mas
+            }
+            exito = true;
+        }
+        return exito;
+    }
+
+    public E recuperar(int pos) {
+        // Devuelve el elem de la posicion pos
+        E res = null;
+        if (!this.esVacia()) {
+            if (pos > 0 && pos < this.longitud() + 1) {
+                // Importante: usar && para q no salga de rango
+                Nodo<E> aux = this.cabecera;
+                if (pos == 1) {
+                    res = aux.getElem();
+                } else {
+                    int i = 1; // contador
+                    while (i < pos) { // Recorre hasta que llega a i = pos
+                        aux = aux.getEnlace();
+                        i++;
+                    }
+                    res = aux.getElem();
+                }
+            }
+        }
+        return res;
+    }
+
+    public int localizar(Object elem) {
+        // Devuelve la posicion del elemento ingresado
+        int pos = -1, i;
+        Nodo aux = this.cabecera; // aux para recorrer la Lista
+        if (!this.esVacia()) {
+            i = 1; // contador de la posiciones
+            while (aux != null && pos == -1) {
+                // pos solo cambia si se encuentra el elem y corta el while
+                if (aux.getElem().equals(elem)) {
+                    pos = i; // elem encontrado, devuelve pos
+                } else {
+                    i++;
+                    aux = aux.getEnlace(); // Pasa al sgte. elem
+                }
+            }
+        }
+        return pos;
+    }
+
+    public void vaciar() {
+        cabecera = null; // Garbage Collector de Java se deshace de los nodos no apuntados
+    }
+
+    public Lista clone() {
+        Lista clon = new Lista();
+        if (!this.esVacia()) {
+            clon.cabecera = new Nodo(this.cabecera.getElem());
+            Nodo auxClon = clon.cabecera;
+            Nodo auxLista = this.cabecera.getEnlace();
+            while (auxLista != null) {
+                Nodo nuevo = new Nodo(auxLista.getElem());
+                auxClon.setEnlace(nuevo);
+                auxClon = nuevo;
+                auxLista = auxLista.getEnlace();
+            }
+        }
+        return clon;
+    }
+
+    public String toString() {
+        if (esVacia()) {
+            return "[]";
+        }
+
+        String s = "[";
+        Nodo aux = this.cabecera;
+        while (aux != null) {
+            s += aux.getElem();
+            aux = aux.getEnlace();
+            if (aux != null) {
+                s += ",";
+            }
+        }
+        return s + "]";
+    }
+
+    public String toStringVert() {
+        String s = "";
+        if (this.esVacia()) {
+            s = "[]";
+        } else {
+            Nodo aux = this.cabecera;
+            while (aux != null) {
+                s += "[" + aux.getElem().toString() + "]\n";
+                aux = aux.getEnlace();
+            }
+        }
+        return s;
+    }
+    
+    public void invertir() {
+        if (!esVacia() && this.cabecera.getEnlace() != null) {
+            Nodo prev = null;
+            Nodo actual = this.cabecera;
+            Nodo siguiente;
+
+            while (actual != null) {
+                // Guardar referencia al siguiente
+                siguiente = actual.getEnlace();
+                // Invertir enlace
+                actual.setEnlace(prev);
+                // Avanzar punteros
+                prev = actual;
+                actual = siguiente;
+            }
+            // Al final, prev apunta al nuevo primer nodo
+            this.cabecera = prev;
+        }
+    }
+}
