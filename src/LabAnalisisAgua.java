@@ -1,15 +1,16 @@
 import LabAnalisisAgua.etapa1.*;
 import LabAnalisisAgua.etapa2.*;
+import LabAnalisisAgua.auxiliares.Lista;
 import java.util.concurrent.CountDownLatch;
 import java.util.Arrays;
 import java.util.concurrent.ArrayBlockingQueue;
 
 public class LabAnalisisAgua {
-    public static Muestra[] generarLote(ArrayBlockingQueue<Muestra> muestras, int loteSize) {
-        Muestra[] lote = new Muestra[loteSize];
+    public static Lista<Muestra> generarLote(ArrayBlockingQueue<Muestra> muestras, int loteSize) {
+        Lista<Muestra> lote = new Lista<>();
         try {
-            for (int i = 0; i < loteSize; i++) {
-                lote[i] = muestras.take();
+            for (int i = 1; i <= loteSize; i++) {
+                lote.insertar(muestras.take(), i);
             }
         } catch (InterruptedException e) {}
         return lote;
@@ -78,35 +79,31 @@ public class LabAnalisisAgua {
         if (muestrasRestantes != 0) { // En caso de que no sea redondo, debe haber un lote mas que sea mas chiquito con las muestras restantes
             cantLotes++;
         }
-        Muestra[][] lotes = new Muestra[cantLotes][];
-        for (int i = 0; i < cantLotes-1; i++) { // Generaacion de lotes
-            lotes[i] = generarLote(muestrasEtiquetadas, LOTE_SIZE);
+        // Muestra[][] lotes = new Muestra[cantLotes][];
+        Lista<Lista<Muestra>> lotes = new Lista<>();
+        for (int i = 1; i <= cantLotes-1; i++) { // Generaacion de lotes
+            lotes.insertar(generarLote(muestrasEtiquetadas, LOTE_SIZE), i);
         }
         if (muestrasRestantes == 0) {
             // Si el tamaño de los lotes es justo, se crea un lote mas con normalidad.
-            lotes[cantLotes-1] = generarLote(muestrasEtiquetadas, LOTE_SIZE);
+            lotes.insertar(generarLote(muestrasEtiquetadas, LOTE_SIZE), cantLotes);
         } else {
             // Si sobran muestras, se crea un lote mas pequeño.
-            lotes[cantLotes-1] = generarLote(muestrasEtiquetadas, muestrasRestantes);
+            lotes.insertar(generarLote(muestrasEtiquetadas, muestrasRestantes), cantLotes);
         }
 
         // Distribucion de los lotes generados
-        Estacion[] estaciones = new Estacion[E];
-        for (int i = 0; i < E; i++) {
-            // estaciones[i] = new Estacion();
+        Lista<Estacion> estaciones = new Lista<>();
+        for (int i = 1; i <= E; i++) {
+            estaciones.insertar(new Estacion("E" + i), i);
         }
-        int i, j;
-        i = j = 0;
-        while (i < lotes.length) {
-            estaciones[j].agregarLote(lotes[i]);
+        int i = 1; int j = 0;
+        while (i <= cantLotes) {
+            estaciones.recuperar(j+1).agregarLote(lotes.recuperar(i));
             i++;
-            j = (j + 1) % estaciones.length;
+            j = (j + 1) % E;
         }
-
-        /* SECCION DE PRUEBA */
-        Muestra[][] lotesPrueba = estaciones[0].getLotes();
-        System.out.println(Arrays.toString(lotesPrueba));
-        /* SECCION DE PRUEBA */
+        
 
         /**
          * CAMBIAR TODAS LAS MATRICES EN ESTACION POR LISTAS DE LISTAS

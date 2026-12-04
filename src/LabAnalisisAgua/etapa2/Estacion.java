@@ -4,6 +4,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.Arrays;
 import java.util.concurrent.locks.Condition;
 import LabAnalisisAgua.etapa1.Muestra;
+import LabAnalisisAgua.auxiliares.Lista;
 
 /**
  * Suponemos que por protocolo, los especialistas deben analizar las muestras en el orden que estan en el lote.
@@ -13,61 +14,56 @@ import LabAnalisisAgua.etapa1.Muestra;
 public class Estacion {
     private String id;
     private static final ReentrantLock mutex = new ReentrantLock();
-    private Muestra[][] lotes;
+    private Lista<Lista<Muestra>> lotes;
     private int loteActual;
-    private Condition[][] muestrasCtoEspera;
+    private Lista<Lista<Condition>> muestrasCtoEspera;
 
     public Estacion(String id) {
         this.id = id;
         this.loteActual = -1;
+        this.lotes = new Lista<>();
+        this.muestrasCtoEspera = new Lista<>();
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
         mutex.lock();
-        while (lotes[loteActual][i] == null) {
-            muestrasCtoEspera[loteActual][i].await();
+        while (lotes.recuperar(loteActual).recuperar(i) == null) {
+            muestrasCtoEspera.recuperar(loteActual).recuperar(i).await();
         }
-        Muestra m = lotes[loteActual][i];
-        lotes[loteActual][i] = null;
+        Muestra m = lotes.recuperar(loteActual).recuperar(i);
+        lotes.recuperar(loteActual).cambiar(i, null);
         mutex.unlock();
         return m;
     }
 
     public boolean dejarMuestra(int i, Muestra m) {
         mutex.lock();
-        lotes[loteActual][i] = m;
-        muestrasCtoEspera[loteActual][i].signal();
+        lotes.recuperar(loteActual).cambiar(i, m);
+        muestrasCtoEspera.recuperar(loteActual).recuperar(i).signal();
         mutex.unlock();
         boolean esUltimo = false;
-        if (i == lotes[loteActual].length-1) {
+        if (i == lotes.recuperar(loteActual).longitud()) {
             esUltimo = true;
         }
         return esUltimo;
     }
 
-    public void agregarLote(Muestra[] lote) {
+    public void agregarLote(Lista<Muestra> lote) {
         mutex.lock();
-        if (lotes == null) {
-            lotes = new Muestra[1][];
-            loteActual = 0;
-            muestrasCtoEspera = new Condition[1][];
-        } else {
-            Muestra[][] nuevoCtoLotes = Arrays.copyOf(lotes, lotes.length + 1);
-            nuevoCtoLotes[nuevoCtoLotes.length - 1] = lote;
-            this.lotes = nuevoCtoLotes;
-
-            Condition[][] nuevoCtosEspera = Arrays.copyOf(muestrasCtoEspera, muestrasCtoEspera.length + 1);
-            nuevoCtosEspera[nuevoCtosEspera.length - 1] = new Condition[lote.length];
-            this.muestrasCtoEspera = nuevoCtosEspera;
+        if (loteActual == -1) {
+            loteActual = 1;
         }
-        for (int i = 0; i < lote.length; i++) { 
-            
+        lotes.insertar(lote, lotes.longitud() + 1);
+        Lista<Condition> nuevoLoteCtoEspera = new Lista<>();
+        int loteSize = lote.longitud();
+        for (int i = 1; i < loteSize; i++) {
+            nuevoLoteCtoEspera.insertar(mutex.newCondition(), i);
         }
+        muestrasCtoEspera.insertar(nuevoLoteCtoEspera, muestrasCtoEspera.longitud() + 1);
         mutex.unlock();
     }
 
-    /* METODO DE DEBUGGING */
-    public Muestra[][] getLotes() {
+    public Lista<Lista<Muestra>> getLotes() {
         return this.lotes;
     }
 

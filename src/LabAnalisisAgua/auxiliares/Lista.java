@@ -157,6 +157,23 @@ public class Lista<E> {
         return res;
     }
 
+    public synchronized boolean cambiar(int pos, E nuevoElem) {
+        boolean exito = false;
+        if (!this.esVacia()){ 
+            if ((pos > 0) && (pos <= this.longitud())) {
+                Nodo<E> aux = this.cabecera;
+                int i = 1;
+                while (i < pos) { 
+                    aux = aux.getEnlace();
+                    i++;
+                }
+                aux.setElem(nuevoElem);
+                exito = true;
+            }
+        }
+        return exito;
+    }
+
     public synchronized int localizar(E elem) {
         // Devuelve la posicion del elemento ingresado
         int pos = -1, i;
