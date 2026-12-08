@@ -1,15 +1,16 @@
 package LabAnalisisAgua.etapa1;
 
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import LabAnalisisAgua.auxiliares.RandomNumber;
 
 public class Tecnico implements Runnable {
     private static final Muestra MUESTRA_FINAL = new Muestra("FIN", -1);
     private String id;
     private ArrayBlockingQueue<Muestra> almacenRefrigerado; // Recurso compartido con los Recolectores
-    private ArrayBlockingQueue<Muestra> muestrasEtiquetadas; // Recurso compartido entre Tecnicos (Después se entrega a los especialistas)
+    private LinkedBlockingQueue<Muestra> muestrasEtiquetadas; // Recurso compartido entre Tecnicos (Después se entrega a los especialistas)
 
-    public Tecnico(String id, ArrayBlockingQueue<Muestra> buffer, ArrayBlockingQueue<Muestra> almacenamiento) {
+    public Tecnico(String id, ArrayBlockingQueue<Muestra> buffer, LinkedBlockingQueue<Muestra> almacenamiento) {
         this.id = id;
         this.almacenRefrigerado = buffer;
         this.muestrasEtiquetadas = almacenamiento;

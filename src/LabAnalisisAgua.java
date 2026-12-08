@@ -4,10 +4,11 @@ import LabAnalisisAgua.etapa2.especialista.*;
 import LabAnalisisAgua.auxiliares.Lista;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.CyclicBarrier;
 
 public class LabAnalisisAgua {
-    public static Lista<Muestra> generarLote(ArrayBlockingQueue<Muestra> muestras, int loteSize) {
+    public static Lista<Muestra> generarLote(LinkedBlockingQueue<Muestra> muestras, int loteSize) {
         Lista<Muestra> lote = new Lista<>();
         try {
             for (int i = 1; i <= loteSize; i++) {
@@ -17,7 +18,7 @@ public class LabAnalisisAgua {
         return lote;
     }
 
-    public static void etapaUno(int R, int M, int T, int C, ArrayBlockingQueue<Muestra> muestrasEtiquetadas) throws InterruptedException {
+    public static void etapaUno(int R, int M, int T, int C, LinkedBlockingQueue<Muestra> muestrasEtiquetadas) throws InterruptedException {
         ArrayBlockingQueue<Muestra> bufferMuestras = new ArrayBlockingQueue<>(C); // Cola/buffer entre Recolectores y Tecnicos
         CountDownLatch finRecoleccion = new CountDownLatch(R); // Indica cuando los recolectores terminaron para insertar las muestras veneno.
         final Muestra MUESTRA_POISON = new Muestra("FIN", -1); // Muestra veneno cte.
@@ -60,21 +61,8 @@ public class LabAnalisisAgua {
 
         System.out.println("Los técnicos finalizaron su jornada");
     }
-    public static void main(String[] args) throws Exception {
-        /* ETAPA 1 */
-        final int R, M, T, C; // Cant. de Recolectores, Muestras p/recolector, Tecnicos y Capacidad del almacenamiento refrigerado
-        R = 5; M = 10; T = 4; C = 25;
-        ArrayBlockingQueue<Muestra> muestrasEtiquetadas = new ArrayBlockingQueue<>(R*M); // Cola/buffer donde los tecnicos dejan las muestras listas
-        final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
-        final int E = 4; // Cantidad de estaciones de analisis
-        final int ESPECIALISTAS_P_ESTACION = 4;
 
-        try {
-            etapaUno(R, M, T, C, muestrasEtiquetadas);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
+    public static LinkedBlockingQueue<Muestra> etapaDos(LinkedBlockingQueue<Muestra> muestrasEtiquetadas, int LOTE_SIZE, int ESPECIALISTAS_P_ESTACION, int E) throws InterruptedException {
         // Creacion de lotes a partir de las muestras preparadas
         int cantLotes = (int) (muestrasEtiquetadas.size()/LOTE_SIZE);
         int muestrasRestantes = muestrasEtiquetadas.size() % LOTE_SIZE;
@@ -94,10 +82,12 @@ public class LabAnalisisAgua {
             lotes.insertar(generarLote(muestrasEtiquetadas, muestrasRestantes), cantLotes);
         }
 
+        LinkedBlockingQueue<Muestra> muestrasAnalizadas = new LinkedBlockingQueue<>();
         // Distribucion de los lotes generados
         Lista<Estacion> estaciones = new Lista<>();
+        System.out.println("Lotes main = \n" + lotes.toStringVert());
         for (int i = 1; i <= E; i++) {
-            estaciones.insertar(new Estacion("E" + i), i);
+            estaciones.insertar(new Estacion(muestrasAnalizadas), i);
         }
         int i = 1; int j = 0;
         while (i <= cantLotes) {
@@ -108,9 +98,11 @@ public class LabAnalisisAgua {
 
         int cantEstaciones = estaciones.longitud();
         Thread[][] especialistas = new Thread[cantEstaciones][ESPECIALISTAS_P_ESTACION];
+        Thread[] almacenadores = new Thread[cantEstaciones];
         for (i = 0; i < cantEstaciones; i++) {
             Estacion asignada = estaciones.recuperar(i+1);
             CyclicBarrier barreraSincronizacion = new CyclicBarrier(ESPECIALISTAS_P_ESTACION);
+            almacenadores[i] = new Thread(new Almacenador(asignada), "Almacenador " + i);
             especialistas[i][0] = new Thread(new Fisico("F" + (i + 1), barreraSincronizacion, asignada), "F" + (i + 1));
             especialistas[i][1] = new Thread(new Microbiologico("M" + (i + 1), barreraSincronizacion, asignada), "M" + (i + 1));
             especialistas[i][2] = new Thread(new Quimico("Q" + (i + 1), barreraSincronizacion, asignada), "Q" + (i + 1));
@@ -121,23 +113,46 @@ public class LabAnalisisAgua {
             for (j = 0; j < ESPECIALISTAS_P_ESTACION; j++) {
                 especialistas[i][j].start();
             }
+            almacenadores[i].start();
         }
 
-        try {
-            for (i = 0; i < cantEstaciones; i++) {
-                for (j = 0; j < ESPECIALISTAS_P_ESTACION; j++) {
-                    especialistas[i][j].join();
-                }
+        for (i = 0; i < cantEstaciones; i++) {
+            for (j = 0; j < ESPECIALISTAS_P_ESTACION; j++) {
+                especialistas[i][j].join();
             }
-        } catch (InterruptedException e) {}
+            almacenadores[i].join();
+        }
 
         System.out.println("Los especialistas finalizaron su jornada");
+        return muestrasAnalizadas;
+    }
+
+    public static void main(String[] args) throws Exception {
+        /* ETAPA 1 */
+        final int R, M, T, C; // Cant. de Recolectores, Muestras p/recolector, Tecnicos y Capacidad del almacenamiento refrigerado
+        R = 5; M = 2; T = 4; C = 25;
+        LinkedBlockingQueue<Muestra> muestrasListas = new LinkedBlockingQueue<>(); // Cola/buffer donde los tecnicos dejan las muestras listas para analisis
+                                                                                         // y los especialistas dejan las muestras ya analizadas
+        final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
+        final int E = 4; // Cantidad de estaciones de analisis
+        final int ESPECIALISTAS_P_ESTACION = 4; // Cantidad de especialistas por estacion.
+
+        try {
+            etapaUno(R, M, T, C, muestrasListas);
+            System.out.println("Finalizo la etapa 1");
+            LinkedBlockingQueue<Muestra> muestrasAnalizadas = etapaDos(muestrasListas, LOTE_SIZE, ESPECIALISTAS_P_ESTACION, E);
+            System.out.println("Finalizo la etapa 2");
+            System.out.println(muestrasAnalizadas);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
         
 
         /**
+         * PROXIMAS COSAS A HACER
          * 
-         * POR CADA NUEVO LOTE, SE DEBE AGREGAR A LA MATRIZ DE CONDICIONES, UNA LISTA DE CONDICIONES QUE REPRESENTA EL
-         * ESTA DE DISPONIBILIDAD DEL LOTE.
+         * HACER QUE EL ALMACENADOR SE DETENGA SOLO SI SU ESTACION NO TIENE LOTES.
+         * ETAPA 3
          */
     }
 }

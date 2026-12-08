@@ -37,6 +37,9 @@ public abstract class Especialista implements Runnable {
                 alistamiento.await();
                 validacion();
             }
+        } catch (NullPointerException npe) {
+            npe.printStackTrace();
+            System.out.println(id + " NULL POINTER EXCEPTION");
         } catch (Exception e) {
             e.printStackTrace();
         }

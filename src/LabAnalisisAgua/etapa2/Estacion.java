@@ -1,11 +1,10 @@
 package LabAnalisisAgua.etapa2;
 
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.Arrays;
 import java.util.concurrent.locks.Condition;
-import LabAnalisisAgua.etapa1.Muestra;
+import java.util.concurrent.LinkedBlockingQueue;
 import LabAnalisisAgua.auxiliares.Lista;
-
+import LabAnalisisAgua.etapa1.Muestra;
 /**
  * Suponemos que por protocolo, los especialistas deben analizar las muestras en el orden que estan en el lote.
  * Es decir que deberan esperar a que el que esta usando la primera muestra termine para empezar y asi sucesivamente.
@@ -13,20 +12,24 @@ import LabAnalisisAgua.auxiliares.Lista;
  */
 public class Estacion {
     private static final ReentrantLock mutex = new ReentrantLock();
+    private static final ReentrantLock muestrasListas = new ReentrantLock();
+    private static final Condition esperaMuestrasListas = muestrasListas.newCondition();
     private static final int CANT_ESPECIALISTAS = 4;
 
-    private String id;
     private Lista<Lista<Muestra>> lotes;
     private int loteActual;
     private Lista<Lista<Condition>> muestrasCtoEspera;
     private int cantEspecialistasFinalizaron;
+    private LinkedBlockingQueue<Muestra> muestrasAnalizadas;
+    private boolean loteListo;
 
-    public Estacion(String id) {
-        this.id = id;
+    public Estacion(LinkedBlockingQueue<Muestra> ma) {
         this.loteActual = -1;
         this.lotes = new Lista<>();
         this.muestrasCtoEspera = new Lista<>();
         this.cantEspecialistasFinalizaron = 0;
+        this.muestrasAnalizadas = ma;
+        this.loteListo = false;
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
@@ -58,6 +61,10 @@ public class Estacion {
             if (cantEspecialistasFinalizaron == CANT_ESPECIALISTAS) {
                 loteActual++;
                 cantEspecialistasFinalizaron = 0;
+                muestrasListas.lock();
+                loteListo = true;
+                esperaMuestrasListas.signal();
+                muestrasListas.unlock();
                 // System.out.println("loteActual = " + loteActual);
                 if (loteActual > lotes.longitud()) {
                     loteActual = -1;
@@ -67,9 +74,34 @@ public class Estacion {
         return esUltimo;
     }
 
+    public boolean ponerMuestrasBandeja() throws InterruptedException {
+        muestrasListas.lock();
+        while (!loteListo) {
+            esperaMuestrasListas.await();
+        }
+        boolean quedanLotes = true;
+        int indiceLote;
+        mutex.lock();
+        if (loteActual == -1) {
+            indiceLote = lotes.longitud();
+            quedanLotes = false;
+        } else {
+            indiceLote = loteActual-1;
+        }
+        mutex.unlock();
+        Lista<Muestra> loteAnalizado = lotes.recuperar(indiceLote);
+        while (!loteAnalizado.esVacia()) {
+            muestrasAnalizadas.put(loteAnalizado.recuperar(1));
+            loteAnalizado.eliminar(1);
+        }
+        loteListo = false;
+        muestrasListas.unlock();
+        return quedanLotes;
+    }
+
     public boolean quedaJornada() {
         mutex.lock();
-        boolean quedaJornada = (loteActual == -1);
+        boolean quedaJornada = (loteActual != -1);
         mutex.unlock();
         return quedaJornada;
     }
