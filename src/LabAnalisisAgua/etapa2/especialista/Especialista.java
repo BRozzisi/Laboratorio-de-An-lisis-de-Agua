@@ -18,16 +18,25 @@ public abstract class Especialista implements Runnable {
     public void run() {
         try {
             sePrepara();
-            boolean termino = false; int i = 0;
-            alistamiento.await();
-            while (!termino) {
-                Muestra paraAnalisis = estacion.tomarMuestra(i);
-                analiza();
-                termino = estacion.dejarMuestra(i, paraAnalisis);
-                i++;
+            while (estacion.quedaJornada()) {
+                boolean terminoLote = false;
+                int i = 1;
+                // En la primera vuelta, este await sirve para que los especialistas esperen a que todos los otros
+                // especialistas esten preparados. En las vueltas siguientes, sirve para que los especialistas esperen
+                // a que los otros terminen la validacion del lote anterior.
+                System.out.println(id +  " esta listo para iniciar a analizar el lote");
+                alistamiento.await(); 
+                while (!terminoLote) {
+                    Muestra paraAnalisis = estacion.tomarMuestra(i);
+                    System.out.println(id + " analiza la muestra " + i + " del lote");
+                    analiza();
+                    terminoLote = estacion.dejarMuestra(i, paraAnalisis);
+                    i++;
+                }
+                System.out.println(id + " esta listo para iniciar a validar el lote");
+                alistamiento.await();
+                validacion();
             }
-            alistamiento.await();
-            validacion();
         } catch (Exception e) {
             e.printStackTrace();
         }

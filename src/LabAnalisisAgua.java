@@ -1,9 +1,10 @@
 import LabAnalisisAgua.etapa1.*;
 import LabAnalisisAgua.etapa2.*;
+import LabAnalisisAgua.etapa2.especialista.*;
 import LabAnalisisAgua.auxiliares.Lista;
 import java.util.concurrent.CountDownLatch;
-import java.util.Arrays;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CyclicBarrier;
 
 public class LabAnalisisAgua {
     public static Lista<Muestra> generarLote(ArrayBlockingQueue<Muestra> muestras, int loteSize) {
@@ -26,12 +27,12 @@ public class LabAnalisisAgua {
 
         /* Creación de hilos recolectores */
         for (int i = 0; i < R; i++) {
-            recolectores[i] = new Thread(new Recolector("R" + (i + 1), bufferMuestras, M, finRecoleccion));
+            recolectores[i] = new Thread(new Recolector("R" + (i + 1), bufferMuestras, M, finRecoleccion), "R" + (i + 1));
         }
 
         /* Creacion de hilos tecnicos */
         for (int i = 0; i < T; i++){ 
-            tecnicos[i] = new Thread(new Tecnico("T" + (i + 1), bufferMuestras, muestrasEtiquetadas));
+            tecnicos[i] = new Thread(new Tecnico("T" + (i + 1), bufferMuestras, muestrasEtiquetadas), "T" + (i + 1));
         }
 
         /* Inicialización de hilos recolectores */
@@ -66,6 +67,7 @@ public class LabAnalisisAgua {
         ArrayBlockingQueue<Muestra> muestrasEtiquetadas = new ArrayBlockingQueue<>(R*M); // Cola/buffer donde los tecnicos dejan las muestras listas
         final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
         final int E = 4; // Cantidad de estaciones de analisis
+        final int ESPECIALISTAS_P_ESTACION = 4;
 
         try {
             etapaUno(R, M, T, C, muestrasEtiquetadas);
@@ -103,10 +105,37 @@ public class LabAnalisisAgua {
             i++;
             j = (j + 1) % E;
         }
+
+        int cantEstaciones = estaciones.longitud();
+        Thread[][] especialistas = new Thread[cantEstaciones][ESPECIALISTAS_P_ESTACION];
+        for (i = 0; i < cantEstaciones; i++) {
+            Estacion asignada = estaciones.recuperar(i+1);
+            CyclicBarrier barreraSincronizacion = new CyclicBarrier(ESPECIALISTAS_P_ESTACION);
+            especialistas[i][0] = new Thread(new Fisico("F" + (i + 1), barreraSincronizacion, asignada), "F" + (i + 1));
+            especialistas[i][1] = new Thread(new Microbiologico("M" + (i + 1), barreraSincronizacion, asignada), "M" + (i + 1));
+            especialistas[i][2] = new Thread(new Quimico("Q" + (i + 1), barreraSincronizacion, asignada), "Q" + (i + 1));
+            especialistas[i][3] = new Thread(new Toxicologico("T" + (i + 1), barreraSincronizacion, asignada), "T" + (i + 1));
+        }
+
+        for (i = 0; i < cantEstaciones; i++) {
+            for (j = 0; j < ESPECIALISTAS_P_ESTACION; j++) {
+                especialistas[i][j].start();
+            }
+        }
+
+        try {
+            for (i = 0; i < cantEstaciones; i++) {
+                for (j = 0; j < ESPECIALISTAS_P_ESTACION; j++) {
+                    especialistas[i][j].join();
+                }
+            }
+        } catch (InterruptedException e) {}
+
+        System.out.println("Los especialistas finalizaron su jornada");
         
 
         /**
-         * CAMBIAR TODAS LAS MATRICES EN ESTACION POR LISTAS DE LISTAS
+         * 
          * POR CADA NUEVO LOTE, SE DEBE AGREGAR A LA MATRIZ DE CONDICIONES, UNA LISTA DE CONDICIONES QUE REPRESENTA EL
          * ESTA DE DISPONIBILIDAD DEL LOTE.
          */

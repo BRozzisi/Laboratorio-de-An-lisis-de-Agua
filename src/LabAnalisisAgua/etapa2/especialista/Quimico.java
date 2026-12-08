@@ -12,14 +12,14 @@ public class Quimico extends Especialista {
 
     @Override
     public void sePrepara() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
+        Thread.sleep(RandomNumber.random(3000, 6000));
     }
 
     public void analiza() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
+        Thread.sleep(RandomNumber.random(3000, 6000));
     }
 
     public void validacion() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
+        Thread.sleep(RandomNumber.random(3000, 6000));
     }
 }

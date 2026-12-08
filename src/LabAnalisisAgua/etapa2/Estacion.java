@@ -12,17 +12,21 @@ import LabAnalisisAgua.auxiliares.Lista;
  * Estacion
  */
 public class Estacion {
-    private String id;
     private static final ReentrantLock mutex = new ReentrantLock();
+    private static final int CANT_ESPECIALISTAS = 4;
+
+    private String id;
     private Lista<Lista<Muestra>> lotes;
     private int loteActual;
     private Lista<Lista<Condition>> muestrasCtoEspera;
+    private int cantEspecialistasFinalizaron;
 
     public Estacion(String id) {
         this.id = id;
         this.loteActual = -1;
         this.lotes = new Lista<>();
         this.muestrasCtoEspera = new Lista<>();
+        this.cantEspecialistasFinalizaron = 0;
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
@@ -40,12 +44,34 @@ public class Estacion {
         mutex.lock();
         lotes.recuperar(loteActual).cambiar(i, m);
         muestrasCtoEspera.recuperar(loteActual).recuperar(i).signal();
+        boolean esUltimo = finalizarAnalisis(i);
         mutex.unlock();
+        return esUltimo;
+    }
+
+    private boolean finalizarAnalisis(int i) {
         boolean esUltimo = false;
         if (i == lotes.recuperar(loteActual).longitud()) {
             esUltimo = true;
+            cantEspecialistasFinalizaron++;
+            // System.out.println("cantEspecialistasFinalizaron = " + cantEspecialistasFinalizaron);
+            if (cantEspecialistasFinalizaron == CANT_ESPECIALISTAS) {
+                loteActual++;
+                cantEspecialistasFinalizaron = 0;
+                // System.out.println("loteActual = " + loteActual);
+                if (loteActual > lotes.longitud()) {
+                    loteActual = -1;
+                }
+            }
         }
         return esUltimo;
+    }
+
+    public boolean quedaJornada() {
+        mutex.lock();
+        boolean quedaJornada = (loteActual == -1);
+        mutex.unlock();
+        return quedaJornada;
     }
 
     public void agregarLote(Lista<Muestra> lote) {
@@ -56,7 +82,7 @@ public class Estacion {
         lotes.insertar(lote, lotes.longitud() + 1);
         Lista<Condition> nuevoLoteCtoEspera = new Lista<>();
         int loteSize = lote.longitud();
-        for (int i = 1; i < loteSize; i++) {
+        for (int i = 1; i <= loteSize; i++) {
             nuevoLoteCtoEspera.insertar(mutex.newCondition(), i);
         }
         muestrasCtoEspera.insertar(nuevoLoteCtoEspera, muestrasCtoEspera.longitud() + 1);
