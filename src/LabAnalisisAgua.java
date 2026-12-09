@@ -102,6 +102,7 @@ public class LabAnalisisAgua {
         int j = 0;
         while (i <= cantLotes) {
             estaciones.recuperar(j + 1).agregarLote(lotes.recuperar(i));
+            System.out.println("Se agrego el lote " + lotes.recuperar(i));
             i++;
             j = (j + 1) % E;
         }
@@ -180,9 +181,9 @@ public class LabAnalisisAgua {
     public static void main(String[] args) {
         /* ETAPA 1 */
         final int R, M, T, C;
-        R = 10; // Cantidad de recolectores
-        M = 16; // Muestras recolectadas p/jornadap/recolector
-        T = 10; // Cantidada de tecnicos
+        R = 5; // Cantidad de recolectores
+        M = 10; // Muestras recolectadas p/jornadap/recolector
+        T = 5; // Cantidada de tecnicos
         C = 50; // Capacidad del almacenamiento refrigerado
         LinkedBlockingQueue<Muestra> muestrasListas = new LinkedBlockingQueue<>(); // Cola/buffer donde los tecnicos
                                                                                    // dejan las muestras listas para
@@ -190,7 +191,7 @@ public class LabAnalisisAgua {
                                                                                    // y los especialistas dejan las
                                                                                    // muestras ya analizadas
         final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
-        final int E = 10; // Cantidad de estaciones de analisis
+        final int E = 1; // Cantidad de estaciones de analisis
         final int ESPECIALISTAS_P_ESTACION = 4; // Cantidad de especialistas por estacion.
 
         try {

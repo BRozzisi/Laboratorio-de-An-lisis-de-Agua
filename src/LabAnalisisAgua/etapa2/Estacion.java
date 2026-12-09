@@ -21,7 +21,6 @@ public class Estacion {
     private Lista<Lista<Condition>> muestrasCtoEspera;
     private int cantEspecialistasFinalizaron;
     private LinkedBlockingQueue<Muestra> muestrasAnalizadas;
-    private int lotesListos;
 
     public Estacion(LinkedBlockingQueue<Muestra> ma) {
         this.loteActual = -1;
@@ -29,7 +28,6 @@ public class Estacion {
         this.muestrasCtoEspera = new Lista<>();
         this.cantEspecialistasFinalizaron = 0;
         this.muestrasAnalizadas = ma;
-        this.lotesListos = 0;
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
@@ -56,36 +54,34 @@ public class Estacion {
         boolean esUltimo = false;
         if (i == lotes.recuperar(loteActual).longitud()) {
             esUltimo = true;
+            muestrasListas.lock();
             cantEspecialistasFinalizaron++;
-            // System.out.println("cantEspecialistasFinalizaron = " + cantEspecialistasFinalizaron);
-            if (cantEspecialistasFinalizaron == CANT_ESPECIALISTAS) {
+            if ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) == 0) {
                 loteActual++;
-                cantEspecialistasFinalizaron = 0;
-                muestrasListas.lock();
-                lotesListos++;
                 esperaMuestrasListas.signal();
-                muestrasListas.unlock();
-                // System.out.println("loteActual = " + loteActual);
                 if (loteActual > lotes.longitud()) {
                     loteActual = -1;
                 }
             }
+            muestrasListas.unlock();
         }
         return esUltimo;
     }
 
     public boolean ponerMuestrasBandeja(int i) throws InterruptedException {
         muestrasListas.lock();
-        while (lotesListos == 0) {
+        while ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) != 0) {
             esperaMuestrasListas.await();
         }
-        lotesListos--;
+        cantEspecialistasFinalizaron -= CANT_ESPECIALISTAS;
         muestrasListas.unlock();
         // mutex.lock();
         // Solo es necesario el lock si la cantidad de lotes se pudiese modificar a lo largo de la ejecución
         boolean quedanLotes = (i < lotes.longitud());
-        // mutex.unlock();
+        /* El lote en i solo puede ser accedido por el hilo Almacenador ya que los Especialistas finalizaron con este
+        lote en su totalidad, por lo tanto no necesita el lock */
         Lista<Muestra> loteAnalizado = lotes.recuperar(i);
+        // mutex.unlock();
         while (!loteAnalizado.esVacia()) {
             muestrasAnalizadas.put(loteAnalizado.recuperar(1));
             loteAnalizado.eliminar(1);
@@ -118,6 +114,4 @@ public class Estacion {
     public Lista<Lista<Muestra>> getLotes() {
         return this.lotes;
     }
-
-    /** Hacer que el especialista quimico avise que se cambia de lote cuando todos terminan */
 }

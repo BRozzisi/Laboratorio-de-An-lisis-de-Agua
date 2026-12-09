@@ -23,6 +23,7 @@ public class Tecnico implements Runnable {
                 m = almacenRefrigerado.take();
                 if (!m.equals(MUESTRA_FINAL)) {
                     System.out.println(id + " tomó la muestra " + m.getId() + " del almacén");
+                    m.setMl(RandomNumber.random(25, 50));
                     Thread.sleep(RandomNumber.random(200, 1000)); // Simulacion del tiempo que tarda en etiquetar y
                     muestrasEtiquetadas.put(m);                    // preparar
                 }                                                  
