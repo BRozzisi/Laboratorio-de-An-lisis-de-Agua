@@ -102,7 +102,6 @@ public class LabAnalisisAgua {
         int j = 0;
         while (i <= cantLotes) {
             estaciones.recuperar(j + 1).agregarLote(lotes.recuperar(i));
-            System.out.println("Se agrego el lote " + lotes.recuperar(i));
             i++;
             j = (j + 1) % E;
         }

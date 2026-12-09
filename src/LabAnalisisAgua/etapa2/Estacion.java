@@ -70,7 +70,7 @@ public class Estacion {
 
     public boolean ponerMuestrasBandeja(int i) throws InterruptedException {
         muestrasListas.lock();
-        while ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) != 0) {
+        while ((cantEspecialistasFinalizaron <= 0) || ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) != 0)) {
             esperaMuestrasListas.await();
         }
         cantEspecialistasFinalizaron -= CANT_ESPECIALISTAS;
