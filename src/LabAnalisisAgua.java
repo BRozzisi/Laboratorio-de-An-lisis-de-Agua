@@ -85,7 +85,6 @@ public class LabAnalisisAgua {
         LinkedBlockingQueue<Muestra> muestrasAnalizadas = new LinkedBlockingQueue<>();
         // Distribucion de los lotes generados
         Lista<Estacion> estaciones = new Lista<>();
-        System.out.println("Lotes main = \n" + lotes.toStringVert());
         for (int i = 1; i <= E; i++) {
             estaciones.insertar(new Estacion(muestrasAnalizadas), i);
         }
@@ -127,7 +126,11 @@ public class LabAnalisisAgua {
         return muestrasAnalizadas;
     }
 
-    public static void main(String[] args) throws Exception {
+    public static void etapaTres() throws InterruptedException {
+
+    }
+
+    public static void main(String[] args) {
         /* ETAPA 1 */
         final int R, M, T, C; // Cant. de Recolectores, Muestras p/recolector, Tecnicos y Capacidad del almacenamiento refrigerado
         R = 5; M = 2; T = 4; C = 25;
@@ -142,7 +145,7 @@ public class LabAnalisisAgua {
             System.out.println("Finalizo la etapa 1");
             LinkedBlockingQueue<Muestra> muestrasAnalizadas = etapaDos(muestrasListas, LOTE_SIZE, ESPECIALISTAS_P_ESTACION, E);
             System.out.println("Finalizo la etapa 2");
-            System.out.println(muestrasAnalizadas);
+            System.out.println("Muestras listas para etapa 3: \n" + muestrasAnalizadas);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }

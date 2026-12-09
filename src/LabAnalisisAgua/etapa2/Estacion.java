@@ -11,9 +11,9 @@ import LabAnalisisAgua.etapa1.Muestra;
  * Estacion
  */
 public class Estacion {
-    private static final ReentrantLock mutex = new ReentrantLock();
-    private static final ReentrantLock muestrasListas = new ReentrantLock();
-    private static final Condition esperaMuestrasListas = muestrasListas.newCondition();
+    private final ReentrantLock mutex = new ReentrantLock();
+    private final ReentrantLock muestrasListas = new ReentrantLock();
+    private final Condition esperaMuestrasListas = muestrasListas.newCondition();
     private static final int CANT_ESPECIALISTAS = 4;
 
     private Lista<Lista<Muestra>> lotes;
@@ -21,7 +21,7 @@ public class Estacion {
     private Lista<Lista<Condition>> muestrasCtoEspera;
     private int cantEspecialistasFinalizaron;
     private LinkedBlockingQueue<Muestra> muestrasAnalizadas;
-    private boolean loteListo;
+    private int lotesListos;
 
     public Estacion(LinkedBlockingQueue<Muestra> ma) {
         this.loteActual = -1;
@@ -29,7 +29,7 @@ public class Estacion {
         this.muestrasCtoEspera = new Lista<>();
         this.cantEspecialistasFinalizaron = 0;
         this.muestrasAnalizadas = ma;
-        this.loteListo = false;
+        this.lotesListos = 0;
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
@@ -62,7 +62,7 @@ public class Estacion {
                 loteActual++;
                 cantEspecialistasFinalizaron = 0;
                 muestrasListas.lock();
-                loteListo = true;
+                lotesListos++;
                 esperaMuestrasListas.signal();
                 muestrasListas.unlock();
                 // System.out.println("loteActual = " + loteActual);
@@ -74,28 +74,22 @@ public class Estacion {
         return esUltimo;
     }
 
-    public boolean ponerMuestrasBandeja() throws InterruptedException {
+    public boolean ponerMuestrasBandeja(int i) throws InterruptedException {
         muestrasListas.lock();
-        while (!loteListo) {
+        while (lotesListos == 0) {
             esperaMuestrasListas.await();
         }
-        boolean quedanLotes = true;
-        int indiceLote;
-        mutex.lock();
-        if (loteActual == -1) {
-            indiceLote = lotes.longitud();
-            quedanLotes = false;
-        } else {
-            indiceLote = loteActual-1;
-        }
-        mutex.unlock();
-        Lista<Muestra> loteAnalizado = lotes.recuperar(indiceLote);
+        lotesListos--;
+        muestrasListas.unlock();
+        // mutex.lock();
+        // Solo es necesario el lock si la cantidad de lotes se pudiese modificar a lo largo de la ejecución
+        boolean quedanLotes = (i < lotes.longitud());
+        // mutex.unlock();
+        Lista<Muestra> loteAnalizado = lotes.recuperar(i);
         while (!loteAnalizado.esVacia()) {
             muestrasAnalizadas.put(loteAnalizado.recuperar(1));
             loteAnalizado.eliminar(1);
         }
-        loteListo = false;
-        muestrasListas.unlock();
         return quedanLotes;
     }
 

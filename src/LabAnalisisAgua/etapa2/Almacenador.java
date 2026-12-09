@@ -8,10 +8,12 @@ public class Almacenador implements Runnable {
     }
 
     public void run() {
-        boolean continua = true;
+        boolean continua = estacion.quedaJornada();
+        int i = 1;
         try {
             while (continua) {
-                continua = estacion.ponerMuestrasBandeja();
+                continua = estacion.ponerMuestrasBandeja(i);
+                i++;
             }
         } catch (InterruptedException e) {}
     }
