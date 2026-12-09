@@ -7,19 +7,6 @@ import java.util.concurrent.CyclicBarrier;
 public class Fisico extends Especialista {
 
     public Fisico(String id, CyclicBarrier cb, Estacion e) {
-        super(id, cb, e);
-    }
-
-    @Override
-    public void sePrepara() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
-    }
-
-    public void analiza() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
-    }
-
-    public void validacion() throws InterruptedException {
-        Thread.sleep(RandomNumber.random(1000, 2000));
+        super(id, cb, e, 10, 200);
     }
 }
