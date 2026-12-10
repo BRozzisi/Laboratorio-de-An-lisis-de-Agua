@@ -7,6 +7,6 @@ import java.util.concurrent.CyclicBarrier;
 public class Quimico extends Especialista {
 
     public Quimico(String id, CyclicBarrier cb, Estacion e) {
-        super(id, cb, e, 30, 600);
+        super(id, cb, e, 350, 700);
     }
 }

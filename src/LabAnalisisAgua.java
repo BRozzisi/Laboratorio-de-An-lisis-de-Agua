@@ -177,12 +177,21 @@ public class LabAnalisisAgua {
         encargadoMicrobiologico.join();
     }
 
+    public static void cargarJornada() throws InterruptedException {
+        Thread.sleep(1000);
+        System.out.print(".");
+        Thread.sleep(1000);
+        System.out.print(".");
+        Thread.sleep(1000);
+        System.out.print(".");
+    }
+
     public static void main(String[] args) {
         /* ETAPA 1 */
         final int R, M, T, C;
-        R = 5; // Cantidad de recolectores
-        M = 10; // Muestras recolectadas p/jornadap/recolector
-        T = 5; // Cantidada de tecnicos
+        R = 10; // Cantidad de recolectores
+        M = 16; // Muestras recolectadas p/jornadap/recolector
+        T = 10; // Cantidada de tecnicos
         C = 50; // Capacidad del almacenamiento refrigerado
         LinkedBlockingQueue<Muestra> muestrasListas = new LinkedBlockingQueue<>(); // Cola/buffer donde los tecnicos
                                                                                    // dejan las muestras listas para
@@ -190,20 +199,26 @@ public class LabAnalisisAgua {
                                                                                    // y los especialistas dejan las
                                                                                    // muestras ya analizadas
         final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
-        final int E = 1; // Cantidad de estaciones de analisis
+        final int E = 5; // Cantidad de estaciones de analisis
         final int ESPECIALISTAS_P_ESTACION = 4; // Cantidad de especialistas por estacion.
 
-        try {
-            etapaUno(R, M, T, C, muestrasListas);
-            System.out.println("Finalizo la etapa 1 (Recepción y Preparación)");
-            LinkedBlockingQueue<Muestra> muestrasAnalizadas = etapaDos(muestrasListas, LOTE_SIZE,
-                    ESPECIALISTAS_P_ESTACION, E);
-            System.out.println("Finalizo la etapa 2 (Análisis Integral)");
-            System.out.println("Muestras listas para etapa 3: \n" + muestrasAnalizadas);
-            etapaTres(muestrasAnalizadas);
-            System.out.println("Finalizo la etapa 3 (Control Complementario)");
-        } catch (InterruptedException e) {
-            e.printStackTrace();
+        int n = 5;
+        for (int jornada = 1; jornada <= n; jornada++) {
+            muestrasListas.clear();
+            try {
+                etapaUno(R, M, T, C, muestrasListas);
+                System.out.println("Finalizo la etapa 1 (Recepción y Preparación)");
+                LinkedBlockingQueue<Muestra> muestrasAnalizadas = etapaDos(muestrasListas, LOTE_SIZE,
+                        ESPECIALISTAS_P_ESTACION, E);
+                System.out.println("Finalizo la etapa 2 (Análisis Integral)");
+                System.out.println("Muestras listas para etapa 3: \n" + muestrasAnalizadas);
+                etapaTres(muestrasAnalizadas);
+                System.out.println("Finalizo la etapa 3 (Control Complementario)");
+                System.out.println("Se esta cargando la jornada " + (jornada + 1));
+                cargarJornada();
+            } catch (InterruptedException e) {
+                e.printStackTrace();
+            }
         }
 
         /**
