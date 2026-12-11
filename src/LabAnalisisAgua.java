@@ -54,7 +54,7 @@ public class LabAnalisisAgua {
             tecnicos[i].start();
         }
 
-        finRecoleccion.await();
+        finRecoleccion.await(); // Puede ser reemplazado por un join() de todos los recolectores.
 
         System.out.println("Los recolectores finalizaron su jornada");
 
@@ -199,7 +199,7 @@ public class LabAnalisisAgua {
                                                                                    // y los especialistas dejan las
                                                                                    // muestras ya analizadas
         final int LOTE_SIZE = 4; // Tamaño de los lotes que reciben los especialistas
-        final int E = 5; // Cantidad de estaciones de analisis
+        final int E = 1; // Cantidad de estaciones de analisis
         final int ESPECIALISTAS_P_ESTACION = 4; // Cantidad de especialistas por estacion.
 
         int n = 5;

@@ -18,7 +18,7 @@ public class Estacion {
 
     private Lista<Lista<Muestra>> lotes;
     private int loteActual;
-    private Lista<Lista<Condition>> muestrasCtoEspera;
+    private Lista<Condition> muestrasCtoEspera;
     private int cantEspecialistasFinalizaron;
     private LinkedBlockingQueue<Muestra> muestrasAnalizadas;
 
@@ -33,7 +33,7 @@ public class Estacion {
     public Muestra tomarMuestra(int i) throws InterruptedException {
         mutex.lock();
         while (lotes.recuperar(loteActual).recuperar(i) == null) {
-            muestrasCtoEspera.recuperar(loteActual).recuperar(i).await();
+            muestrasCtoEspera.recuperar(i).await();
         }
         Muestra m = lotes.recuperar(loteActual).recuperar(i);
         lotes.recuperar(loteActual).cambiar(i, null);
@@ -44,7 +44,7 @@ public class Estacion {
     public boolean dejarMuestra(int i, Muestra m) {
         mutex.lock();
         lotes.recuperar(loteActual).cambiar(i, m);
-        muestrasCtoEspera.recuperar(loteActual).recuperar(i).signal();
+        muestrasCtoEspera.recuperar(i).signal();
         boolean esUltimo = finalizarAnalisis(i);
         mutex.unlock();
         return esUltimo;
@@ -100,18 +100,12 @@ public class Estacion {
         mutex.lock();
         if (loteActual == -1) {
             loteActual = 1;
+            int loteSize = lote.longitud();
+            for (int i = 1; i <= loteSize; i++) {
+                muestrasCtoEspera.insertar(mutex.newCondition(), i);
+            }
         }
         lotes.insertar(lote, lotes.longitud() + 1);
-        Lista<Condition> nuevoLoteCtoEspera = new Lista<>();
-        int loteSize = lote.longitud();
-        for (int i = 1; i <= loteSize; i++) {
-            nuevoLoteCtoEspera.insertar(mutex.newCondition(), i);
-        }
-        muestrasCtoEspera.insertar(nuevoLoteCtoEspera, muestrasCtoEspera.longitud() + 1);
         mutex.unlock();
-    }
-
-    public Lista<Lista<Muestra>> getLotes() {
-        return this.lotes;
     }
 }
