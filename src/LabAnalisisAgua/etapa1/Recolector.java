@@ -30,4 +30,9 @@ public class Recolector implements Runnable {
             e.printStackTrace();
         }
     }
+
+    public void reiniciar(CountDownLatch fin) {
+        almacenRefrigerado.clear();
+        this.finRecoleccion = fin;
+    }
 }

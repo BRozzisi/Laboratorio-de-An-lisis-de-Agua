@@ -2,9 +2,11 @@ package LabAnalisisAgua.auxiliares;
 
 public class Lista<E> {
     private Nodo<E> cabecera;
+    public int longitud;
 
     public Lista() {
         this.cabecera = null;
+        this.longitud = 0;
     }
 
     public synchronized boolean esVacia() {
@@ -12,15 +14,16 @@ public class Lista<E> {
     }
 
     public synchronized int longitud() {
-        int lon = 0;
-        if (!this.esVacia()) {
-            Nodo<E> aux = this.cabecera;
-            while (aux != null) {
-                lon++;
-                aux = aux.getEnlace();
-            }
-        }
-        return lon;
+        // int lon = 0;
+        // if (!this.esVacia()) {
+        //     Nodo<E> aux = this.cabecera;
+        //     while (aux != null) {
+        //         lon++;
+        //         aux = aux.getEnlace();
+        //     }
+        // }
+        // return lon;
+        return this.longitud;
     }
 
     public synchronized boolean insertar(E nuevoElem, int pos) {
@@ -28,7 +31,7 @@ public class Lista<E> {
         // detecta y reporta error posicion invalida
         boolean exito = true;
 
-        if (pos < 1 || pos > this.longitud() + 1) {
+        if (pos < 1 || pos > this.longitud + 1) {
             exito = false;
         } else {
             if (pos == 1) { // crea un nuevo nodo y se enalaza en la cabecera
@@ -44,6 +47,7 @@ public class Lista<E> {
                 Nodo<E> nuevo = new Nodo<E>(nuevoElem, aux.getEnlace());
                 aux.setEnlace(nuevo);
             }
+            this.longitud++;
         }
         // nunca hay un error de lista llena, entonces devuelve true
         return exito;
@@ -51,7 +55,7 @@ public class Lista<E> {
 
     public synchronized boolean eliminar(int pos) {
         boolean exito = false;
-        if (pos < 1 || pos > this.longitud()) {
+        if (pos < 1 || pos > this.longitud) {
             exito = false;
         } else {
             Nodo<E> aux = this.cabecera;
@@ -67,6 +71,7 @@ public class Lista<E> {
                 // se conecta el nodo referenciado en 2 posiciones mas
             }
             exito = true;
+            this.longitud--;
         }
         return exito;
     }
@@ -75,7 +80,7 @@ public class Lista<E> {
         // Devuelve el elem de la posicion pos
         E res = null;
         if (!this.esVacia()) {
-            if (pos > 0 && pos < this.longitud() + 1) {
+            if (pos > 0 && pos < this.longitud + 1) {
                 // Importante: usar && para q no salga de rango
                 Nodo<E> aux = this.cabecera;
                 if (pos == 1) {
@@ -96,7 +101,7 @@ public class Lista<E> {
     public synchronized boolean cambiar(int pos, E nuevoElem) {
         boolean exito = false;
         if (!this.esVacia()){ 
-            if ((pos > 0) && (pos <= this.longitud())) {
+            if ((pos > 0) && (pos <= this.longitud)) {
                 Nodo<E> aux = this.cabecera;
                 int i = 1;
                 while (i < pos) { 
@@ -130,7 +135,8 @@ public class Lista<E> {
     }
 
     public synchronized void vaciar() {
-        cabecera = null; // Garbage Collector de Java se deshace de los nodos no apuntados
+        cabecera = null;
+        longitud = 0; // Garbage Collector de Java se deshace de los nodos no apuntados
     }
 
     public synchronized Lista<E> clone() {
@@ -145,6 +151,7 @@ public class Lista<E> {
                 auxClon = nuevo;
                 auxLista = auxLista.getEnlace();
             }
+            clon.longitud = this.longitud;
         }
         return clon;
     }

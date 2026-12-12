@@ -12,22 +12,34 @@ import LabAnalisisAgua.etapa1.Muestra;
  */
 public class Estacion {
     private final ReentrantLock mutex = new ReentrantLock();
+    private final Condition esperaNuevoLote = mutex.newCondition();
     private final ReentrantLock muestrasListas = new ReentrantLock();
     private final Condition esperaMuestrasListas = muestrasListas.newCondition();
     private static final int CANT_ESPECIALISTAS = 4;
+    private static final Muestra MUESTRA_FINAL = new Muestra("FIN", -1);
 
     private Lista<Lista<Muestra>> lotes;
     private int loteActual;
     private Lista<Condition> muestrasCtoEspera;
     private int cantEspecialistasFinalizaron;
     private LinkedBlockingQueue<Muestra> muestrasAnalizadas;
+    private boolean noMasLotes;
 
     public Estacion(LinkedBlockingQueue<Muestra> ma) {
-        this.loteActual = -1;
+        this.loteActual = 1;
         this.lotes = new Lista<>();
         this.muestrasCtoEspera = new Lista<>();
         this.cantEspecialistasFinalizaron = 0;
         this.muestrasAnalizadas = ma;
+        this.noMasLotes = false;
+    }
+
+    public void reiniciar() {
+        loteActual = 1;
+        lotes.vaciar();
+        cantEspecialistasFinalizaron = 0;
+        muestrasAnalizadas.clear();
+        noMasLotes = false;
     }
 
     public Muestra tomarMuestra(int i) throws InterruptedException {
@@ -45,67 +57,95 @@ public class Estacion {
         mutex.lock();
         lotes.recuperar(loteActual).cambiar(i, m);
         muestrasCtoEspera.recuperar(i).signal();
-        boolean esUltimo = finalizarAnalisis(i);
+        boolean esUltimo = (i == lotes.recuperar(loteActual).longitud());
         mutex.unlock();
         return esUltimo;
     }
 
-    private boolean finalizarAnalisis(int i) {
-        boolean esUltimo = false;
-        if (i == lotes.recuperar(loteActual).longitud()) {
-            esUltimo = true;
-            muestrasListas.lock();
-            cantEspecialistasFinalizaron++;
-            if ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) == 0) {
-                loteActual++;
-                esperaMuestrasListas.signal();
-                if (loteActual > lotes.longitud()) {
-                    loteActual = -1;
-                }
-            }
-            muestrasListas.unlock();
+    public void finalizarValidacion() {
+        muestrasListas.lock();
+        cantEspecialistasFinalizaron++;
+        if ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) == 0) {
+            loteActual++;
+            esperaMuestrasListas.signal();
         }
-        return esUltimo;
+        muestrasListas.unlock();
     }
 
     public boolean ponerMuestrasBandeja(int i) throws InterruptedException {
         muestrasListas.lock();
-        while ((cantEspecialistasFinalizaron <= 0) || ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) != 0)) {
+        mutex.lock();
+        boolean guardarLote = (i <= lotes.longitud());
+        mutex.unlock();
+        while (((cantEspecialistasFinalizaron <= 0) || ((cantEspecialistasFinalizaron % CANT_ESPECIALISTAS) != 0)) && !(noMasLotes && !guardarLote)) {
+            // Se debe mantener esperando si
+            // No termino ningun especialista o hay una cantidad no multiplo de CANT_ESPECIALISTAS que terminaron Y
+            // van a llegar mas lotes O queda alguno existente pendiente de guardar.
             esperaMuestrasListas.await();
+            mutex.lock();
+            guardarLote = (i <= lotes.longitud());
+            mutex.unlock();
         }
-        cantEspecialistasFinalizaron -= CANT_ESPECIALISTAS;
+        if (cantEspecialistasFinalizaron >= CANT_ESPECIALISTAS) {
+            cantEspecialistasFinalizaron -= CANT_ESPECIALISTAS;
+        }
         muestrasListas.unlock();
-        // mutex.lock();
-        // Solo es necesario el lock si la cantidad de lotes se pudiese modificar a lo largo de la ejecución
-        boolean quedanLotes = (i < lotes.longitud());
-        /* El lote en i solo puede ser accedido por el hilo Almacenador ya que los Especialistas finalizaron con este
-        lote en su totalidad, por lo tanto no necesita el lock */
-        Lista<Muestra> loteAnalizado = lotes.recuperar(i);
-        // mutex.unlock();
-        while (!loteAnalizado.esVacia()) {
-            muestrasAnalizadas.put(loteAnalizado.recuperar(1));
-            loteAnalizado.eliminar(1);
+        mutex.lock();
+        // El almacenador continua si existe un lote i + 1 o si van a llegar mas lotes
+        boolean continuar = ((i < lotes.longitud()) || (!noMasLotes));
+        mutex.unlock();
+        if (guardarLote) {
+            Lista<Muestra> loteAnalizado = lotes.recuperar(i);
+            while (!loteAnalizado.esVacia()) {
+                Muestra m = loteAnalizado.recuperar(1);
+                if (m != null) {
+                    muestrasAnalizadas.put(m);
+                } else {
+                    System.err.println("ERROR: SE INGRESO UNA MUESTRA NULL");
+                }
+                loteAnalizado.eliminar(1);
+            }
         }
-        return quedanLotes;
+        return continuar;
     }
 
-    public boolean quedaJornada() {
+    public boolean quedaJornada() throws InterruptedException {
         mutex.lock();
-        boolean quedaJornada = (loteActual != -1);
+        while ((loteActual > lotes.longitud()) && (!noMasLotes)) {
+            esperaNuevoLote.await();
+        }
+        boolean quedaJornada = (loteActual <= lotes.longitud());
         mutex.unlock();
         return quedaJornada;
     }
 
     public void agregarLote(Lista<Muestra> lote) {
         mutex.lock();
-        if (loteActual == -1) {
-            loteActual = 1;
+        if (lotes.esVacia()) {
             int loteSize = lote.longitud();
             for (int i = 1; i <= loteSize; i++) {
                 muestrasCtoEspera.insertar(mutex.newCondition(), i);
             }
         }
         lotes.insertar(lote, lotes.longitud() + 1);
+        esperaNuevoLote.signalAll();
         mutex.unlock();
+    }
+
+    public void terminarJornada() {
+        mutex.lock();
+        noMasLotes = true;
+        esperaNuevoLote.signalAll();
+        mutex.unlock();
+
+        muestrasListas.lock();
+        esperaMuestrasListas.signal();
+        muestrasListas.unlock();
+    }
+
+    public void cerrarEstacion() throws InterruptedException {
+        muestrasListas.lock();
+        muestrasAnalizadas.put(MUESTRA_FINAL);
+        muestrasListas.unlock();
     }
 }

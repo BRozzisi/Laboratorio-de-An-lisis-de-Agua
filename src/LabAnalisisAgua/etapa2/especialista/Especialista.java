@@ -1,5 +1,6 @@
 package LabAnalisisAgua.etapa2.especialista;
 
+import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CyclicBarrier;
 import LabAnalisisAgua.etapa2.Estacion;
 import LabAnalisisAgua.etapa1.Muestra;
@@ -23,15 +24,12 @@ public abstract class Especialista implements Runnable {
     public void run() {
         try {
             Thread.sleep(RandomNumber.random(tiempoMin, tiempoMax)); // Se prepara
+            alistamiento.await();
             int j = 1;
             while (estacion.quedaJornada()) {
                 boolean terminoLote = false;
                 int i = 1;
-                // En la primera vuelta, este await sirve para que los especialistas esperen a que todos los otros
-                // especialistas esten preparados. En las vueltas siguientes, sirve para que los especialistas esperen
-                // a que los otros terminen la validacion del lote anterior.
-                System.out.println(id +  " esta listo para iniciar a analizar el lote " + j);
-                alistamiento.await(); 
+                System.out.println(id +  " esta listo para iniciar a analizar el lote " + j); 
                 while (!terminoLote) {
                     Muestra paraAnalisis = estacion.tomarMuestra(i);
                     System.out.println(id + " analiza la muestra " + i + " del lote");
@@ -42,10 +40,14 @@ public abstract class Especialista implements Runnable {
                 System.out.println(id + " esta listo para iniciar a validar el lote " + j);
                 alistamiento.await();
                 Thread.sleep(RandomNumber.random(tiempoMin, tiempoMax)); // Valida
+                estacion.finalizarValidacion();
+                alistamiento.await();
                 j++;
             }
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
             e.printStackTrace();
+        } catch (BrokenBarrierException bbe) {
+            bbe.printStackTrace();
         }
     }
 }

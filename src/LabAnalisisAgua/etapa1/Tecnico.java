@@ -28,6 +28,7 @@ public class Tecnico implements Runnable {
                     muestrasEtiquetadas.put(m);                    // preparar
                 }                                                  
             } while (!m.equals(MUESTRA_FINAL));
+            muestrasEtiquetadas.put(MUESTRA_FINAL);
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
