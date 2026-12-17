@@ -9,7 +9,6 @@ import LabAnalisisAgua.etapa1.Muestra;
 public class EspecialistaEncargado implements Runnable {
     private static final Muestra MUESTRA_FINAL = new Muestra("FIN", -1);
     private static final int MAX_BANDEJAS = 5;
-    private static final int MUESTRAS_BANDEJA = 10;
     private final String id;
     private final Exchanger<Lista<Muestra>> exchanger;
     private final LinkedBlockingQueue<Lista<Muestra>> bandejas;

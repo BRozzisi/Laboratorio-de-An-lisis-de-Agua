@@ -17,7 +17,7 @@ public class LabAnalisisAgua {
             int LOTE_SIZE, int E, int ESPECIALISTAS_P_ESTACION)
             throws InterruptedException {
 
-        final Muestra MUESTRA_POISON = new Muestra("FIN", -1); // Muestra utilizada como bandera en todo el programa
+        final Muestra MUESTRA_FINAL = new Muestra("FIN", -1); // Muestra utilizada como bandera en todo el programa
 
         /* Buffer con capacidad limitada donde los Recolectores dejan las muestras */
         ArrayBlockingQueue<Muestra> bufferMuestras = new ArrayBlockingQueue<>(C);
@@ -116,16 +116,13 @@ public class LabAnalisisAgua {
         encargadoQuimico.start();
         encargadoMicro.start();
 
-        // 6. Coordinación de cierre: esperar recolectores e inyectar poison pills a
-        // técnicos
         finRecoleccion.await();
         System.out.println("Los recolectores finalizaron su jornada");
 
         for (int i = 0; i < T; i++) {
-            bufferMuestras.put(MUESTRA_POISON);
+            bufferMuestras.put(MUESTRA_FINAL);
         }
 
-        // 7. Esperar finalización limpia de todos los hilos de la jornada
         for (int i = 0; i < R; i++) {
             recolectores[i].join();
         }
